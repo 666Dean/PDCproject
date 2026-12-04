@@ -8,7 +8,6 @@ import edu.cjlu.library.service.BorrowingService;
 import edu.cjlu.library.service.LibraryException;
 import edu.cjlu.library.service.MemberService;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -35,11 +34,6 @@ import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 
 public final class LibraryFrame extends JFrame {
-    private static final Color NAVY = new Color(20, 39, 61);
-    private static final Color INK = new Color(28, 47, 68);
-    private static final Color MUTED = new Color(69, 87, 105);
-    private static final Color LINE = new Color(215, 224, 233);
-    private static final Color ERROR = new Color(155, 34, 42);
     private final BookService books;
     private final MemberService members;
     private final BorrowingService loans;
@@ -88,7 +82,6 @@ public final class LibraryFrame extends JFrame {
         add(header(), BorderLayout.NORTH);
 
         JPanel workspace = new JPanel(new BorderLayout());
-        workspace.setBackground(new Color(244, 247, 250));
         workspace.setBorder(BorderFactory.createEmptyBorder(18, 22, 15, 22));
         tabs.addTab("Catalogue", cataloguePage());
         memberPage = membersPage();
@@ -99,9 +92,7 @@ public final class LibraryFrame extends JFrame {
         workspace.add(tabs, BorderLayout.CENTER);
         add(workspace, BorderLayout.CENTER);
 
-        status.setForeground(MUTED);
-        status.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, LINE),
-                BorderFactory.createEmptyBorder(9, 23, 9, 23)));
+        status.setBorder(BorderFactory.createEmptyBorder(9, 23, 9, 23));
         add(status, BorderLayout.SOUTH);
         updateActions();
         refresh();
@@ -109,11 +100,9 @@ public final class LibraryFrame extends JFrame {
 
     private JPanel header() {
         JPanel header = new JPanel(new BorderLayout(16, 0));
-        header.setBackground(NAVY);
         header.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
         JLabel title = new JLabel("Library Management System");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 24f));
-        title.setForeground(Color.WHITE);
         roleSwitch.addActionListener(event -> switchView());
         header.add(title, BorderLayout.CENTER);
         header.add(roleSwitch, BorderLayout.EAST);
@@ -134,7 +123,7 @@ public final class LibraryFrame extends JFrame {
         });
         JButton add = new JButton("Add book");
         add.addActionListener(event -> editBook(null));
-        edit.addActionListener(event -> selectedBookOrEdit());
+        edit.addActionListener(event -> editSelectedBook());
         borrow.addActionListener(event -> run(this::borrowSelected));
         catalogActions.add(add);
         catalogActions.add(edit);
@@ -148,7 +137,7 @@ public final class LibraryFrame extends JFrame {
         return page("Catalogue", controls, catalog);
     }
 
-    private void selectedBookOrEdit() {
+    private void editSelectedBook() {
         Book selected = selected(catalog, bookRows);
         if (selected != null) {
             editBook(selected);
@@ -175,20 +164,15 @@ public final class LibraryFrame extends JFrame {
 
     private JPanel page(String name, JPanel controls, JTable table) {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
-        panel.setBackground(Color.WHITE);
         panel.setBorder(BorderFactory.createEmptyBorder(14, 17, 16, 17));
         JLabel label = new JLabel(name);
         label.setFont(label.getFont().deriveFont(Font.BOLD, 21f));
-        label.setForeground(INK);
         JPanel heading = new JPanel(new BorderLayout(0, 10));
         heading.setOpaque(false);
         heading.add(label, BorderLayout.NORTH);
         heading.add(controls, BorderLayout.CENTER);
         panel.add(heading, BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(LINE));
-        scroll.getViewport().setBackground(Color.WHITE);
-        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
         return panel;
     }
 
@@ -285,9 +269,8 @@ public final class LibraryFrame extends JFrame {
         }
         List<Member> choices = members.list();
         if (choices.isEmpty()) {
-            showStatus("Register a member before borrowing a book.", true);
             tabs.setSelectedComponent(memberPage);
-            showStatus("Register a member before borrowing a book.", true);
+            showStatus("Register a member before borrowing a book.", false);
             return;
         }
         JComboBox<Member> member = new JComboBox<>(choices.toArray(Member[]::new));
@@ -347,7 +330,6 @@ public final class LibraryFrame extends JFrame {
         }
 
         JLabel error = new JLabel(" ");
-        error.setForeground(ERROR);
         error.setPreferredSize(new Dimension(440, 25));
         position.gridy = fields.size();
         position.gridx = 0;
@@ -401,8 +383,7 @@ public final class LibraryFrame extends JFrame {
     }
 
     private void showStatus(String message, boolean warning) {
-        status.setText(message);
-        status.setForeground(warning ? ERROR : MUTED);
+        status.setText(warning ? "Error: " + message : message);
     }
 
     private static <T> T selected(JTable table, Rows<T> model) {
@@ -418,7 +399,6 @@ public final class LibraryFrame extends JFrame {
         table.setFillsViewportHeight(true);
         table.setRowHeight(30);
         table.setShowVerticalLines(false);
-        table.setGridColor(LINE);
         table.getTableHeader().setReorderingAllowed(false);
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
