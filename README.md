@@ -13,15 +13,15 @@ java -jar target/library-management-2.0.0.jar
 
 On macOS or Linux, run `./mvnw clean verify` and then the same `java -jar` command. The first Maven run downloads dependencies. If Maven is already installed, `mvn clean verify` also works.
 
-Derby creates an empty database under `data/library-db` on first launch. A restart in the same working directory reuses that database. The default GUI opens the staff workspace. Use **Open reader view** to show only catalogue search and availability. This is a change of UI mode for the local application. The app does not require logins or any account credentials.
+Derby creates an empty embedded database under `data/library-db` on first launch, and subsequent launches in the same working directory reuse that database automatically. The GUI opens in the staff workspace by default; clicking **Open reader view** hides the staff-only tabs and catalogue editing controls so readers can search the catalogue and check copy availability directly. No login or account credentials are required.
 
-The original console workflow is available using the same Derby database:
+The original Project 1 console workflow remains available against the same Derby database:
 
 ```powershell
 java -jar target/library-management-2.0.0.jar --console
 ```
 
-Close the GUI before opening the console on the same database in another process. For an independent demonstration, run with `-Dlibrary.data.dir=demo-data` before `-jar`. Project 1's data-file serializer and data file were unavailable, so Project 2 starts a separate Derby store.
+Close the GUI before launching the console against the same database directory, since embedded Derby allows one process per database at a time. To run an isolated demonstration against a fresh store, pass `-Dlibrary.data.dir=demo-data` before `-jar`. Project 2 replaces Project 1's flat-file persistence with this embedded Derby relational store.
 
 ## Quick verification
 
