@@ -2,12 +2,14 @@ package edu.cjlu.library.ui;
 
 import edu.cjlu.library.domain.Book;
 import edu.cjlu.library.domain.BorrowingRecord;
+import edu.cjlu.library.domain.LibraryUser;
 import edu.cjlu.library.service.BookService;
 import edu.cjlu.library.service.BorrowingService;
 import edu.cjlu.library.service.LibraryException;
 import edu.cjlu.library.service.MemberService;
 import java.io.PrintStream;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
@@ -65,7 +67,7 @@ public final class LibraryConsole {
                 books.update(read("Book ID"), read("New title"), read("New author"));
                 output.println("Book updated.");
             }
-            case "3" -> books.search(read("Book ID or title")).forEach(this::printBook);
+            case "3" -> printBooks(books.search(read("Book ID or title")), "No matching books.");
             case "4" -> {
                 members.register(read("Member ID"), read("Name"));
                 output.println("Member registered.");
@@ -75,9 +77,16 @@ public final class LibraryConsole {
                 loans.returnBook(read("Loan record ID"));
                 output.println("Book returned.");
             }
-            case "7" -> loans.records(false).forEach(this::printLoan);
-            case "8" -> books.search("").forEach(this::printBook);
-            case "9" -> members.list().forEach(output::println);
+            case "7" -> {
+                List<BorrowingRecord> records = loans.records(false);
+                if (records.isEmpty()) {
+                    output.println("No borrowing records.");
+                } else {
+                    records.forEach(this::printLoan);
+                }
+            }
+            case "8" -> printBooks(books.search(""), "No books in the catalogue.");
+            case "9" -> members.list().stream().map(LibraryUser::getSummary).forEach(output::println);
             default -> output.println("Enter a number between 0 and 9.");
         }
     }
@@ -91,9 +100,15 @@ public final class LibraryConsole {
         return value;
     }
 
-    private void printBook(Book book) {
-        output.printf("%s | %s | %s | available %d/%d%n", book.id(), book.title(), book.author(),
-                book.availableCopies(), book.totalCopies());
+    private void printBooks(List<Book> results, String emptyMessage) {
+        if (results.isEmpty()) {
+            output.println(emptyMessage);
+            return;
+        }
+        for (Book book : results) {
+            output.printf("%s | %s | %s | available %d/%d%n", book.id(), book.title(), book.author(),
+                    book.availableCopies(), book.totalCopies());
+        }
     }
 
     private void printLoan(BorrowingRecord loan) {

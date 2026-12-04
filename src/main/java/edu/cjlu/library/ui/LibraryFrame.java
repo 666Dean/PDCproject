@@ -16,6 +16,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -39,6 +40,7 @@ public final class LibraryFrame extends JFrame {
     private final JTabbedPane tabs = new JTabbedPane();
     private final JLabel status = new JLabel(" ");
     private final JTextField keyword = new JTextField(27);
+    private final JTextField loanId = new JTextField(22);
     private final JCheckBox activeOnly = new JCheckBox("Active loans only");
     private final JButton roleSwitch = new JButton("Open reader view");
     private final JButton edit = new JButton("Edit selected book");
@@ -155,10 +157,25 @@ public final class LibraryFrame extends JFrame {
     }
 
     private JPanel loansPage() {
+        JLabel searchLabel = new JLabel("Loan ID");
+        searchLabel.setLabelFor(loanId);
+        JButton findLoan = new JButton("Find loan");
+        findLoan.addActionListener(event -> refresh());
+        loanId.addActionListener(event -> refresh());
+        JButton clear = new JButton("Clear loan filter");
+        clear.addActionListener(event -> {
+            loanId.setText("");
+            refresh();
+            loanId.requestFocusInWindow();
+        });
         activeOnly.addActionListener(event -> refresh());
         returnLoan.addActionListener(event -> returnSelected());
         loanTable.getSelectionModel().addListSelectionListener(event -> updateActions());
-        return page("Loan history", toolbar(activeOnly, returnLoan), loanTable);
+        JPanel controls = new JPanel(new BorderLayout(0, 8));
+        controls.setOpaque(false);
+        controls.add(toolbar(searchLabel, loanId, findLoan, clear), BorderLayout.NORTH);
+        controls.add(toolbar(activeOnly, returnLoan), BorderLayout.SOUTH);
+        return page("Loan history", controls, loanTable);
     }
 
     private JPanel page(String name, JPanel controls, JTable table) {
@@ -216,6 +233,9 @@ public final class LibraryFrame extends JFrame {
         List<Book> matches = books.search(keyword.getText());
         bookRows.replace(matches);
         String count = matches.size() + (matches.size() == 1 ? " title" : " titles");
+        if (matches.isEmpty()) {
+            count = keyword.getText().isBlank() ? "No books in the catalogue." : "No matching books.";
+        }
         showStatus(message.isBlank() ? count : message + "  ·  " + count, false);
         updateActions();
     }
@@ -227,9 +247,20 @@ public final class LibraryFrame extends JFrame {
     }
 
     private void refreshLoans(String message) throws SQLException {
+        String filter = loanId.getText().strip().toUpperCase(Locale.ROOT);
         List<BorrowingRecord> results = loans.records(activeOnly.isSelected());
+        if (!filter.isEmpty()) {
+            results = results.stream().filter(loan -> loan.id().startsWith(filter)).toList();
+        }
         loanRows.replace(results);
         String count = results.size() + (results.size() == 1 ? " record" : " records");
+        if (results.isEmpty()) {
+            if (!filter.isEmpty()) {
+                count = "No loans match this ID.";
+            } else {
+                count = activeOnly.isSelected() ? "No active loans." : "No borrowing records.";
+            }
+        }
         showStatus(message.isBlank() ? count : message, false);
         updateActions();
     }
@@ -292,6 +323,7 @@ public final class LibraryFrame extends JFrame {
             return;
         }
         form("Return loan", "Return book", List.of(
+                new Field("Loan ID", new JLabel(loan.id())),
                 new Field("Book", new JLabel(loan.bookId() + " · " + loan.bookTitle())),
                 new Field("Member", new JLabel(loan.memberId() + " · " + loan.memberName()))),
                 () -> loans.returnBook(loan.id()), () -> refreshLoans("Book returned and availability restored."));

@@ -10,6 +10,10 @@ import edu.cjlu.library.service.BookService;
 import edu.cjlu.library.service.BorrowingService;
 import edu.cjlu.library.service.LibraryException;
 import edu.cjlu.library.service.MemberService;
+import edu.cjlu.library.ui.LibraryConsole;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -19,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Scanner;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -201,6 +206,22 @@ public class LibraryTest {
         assertEquals(List.of("B100"), books.search("%").stream().map(Book::id).toList());
         assertEquals(List.of("B_300"), books.search("_").stream().map(Book::id).toList());
         assertEquals(List.of("B100"), books.search("!").stream().map(Book::id).toList());
+    }
+
+    @Test
+    public void consoleReportsEmptyResultsAndAcceptsTheNextOperation() throws SQLException {
+        books.add("B100", "Clean Code", "Robert Martin", 1);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (Scanner input = new Scanner("3\nMissing title\n7\n4\nM1\nAlex Chen\n9\n0\n");
+             PrintStream display = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            new LibraryConsole(input, display, books, members, loans).run();
+        }
+        String transcript = output.toString(StandardCharsets.UTF_8);
+        assertTrue(transcript.contains("No matching books."));
+        assertTrue(transcript.contains("No borrowing records."));
+        assertTrue(transcript.contains("Member registered."));
+        assertTrue(transcript.contains("Member M1  ·  Alex Chen"));
+        assertEquals("M1", members.list().get(0).id());
     }
 
     private boolean tryBorrow(CountDownLatch start, String member) throws Exception {
