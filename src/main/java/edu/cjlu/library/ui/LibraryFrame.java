@@ -24,7 +24,6 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
@@ -157,7 +156,7 @@ public final class LibraryFrame extends JFrame {
 
     private JPanel loansPage() {
         activeOnly.addActionListener(event -> refresh());
-        returnLoan.addActionListener(event -> run(this::returnSelected));
+        returnLoan.addActionListener(event -> returnSelected());
         loanTable.getSelectionModel().addListSelectionListener(event -> updateActions());
         return page("Loan history", toolbar(activeOnly, returnLoan), loanTable);
     }
@@ -230,7 +229,8 @@ public final class LibraryFrame extends JFrame {
     private void refreshLoans(String message) throws SQLException {
         List<BorrowingRecord> results = loans.records(activeOnly.isSelected());
         loanRows.replace(results);
-        showStatus(message.isBlank() ? results.size() + " records" : message, false);
+        String count = results.size() + (results.size() == 1 ? " record" : " records");
+        showStatus(message.isBlank() ? count : message, false);
         updateActions();
     }
 
@@ -286,18 +286,15 @@ public final class LibraryFrame extends JFrame {
                 }, () -> refreshCatalogue("Book borrowed. See Loan history for its record."));
     }
 
-    private void returnSelected() throws SQLException {
+    private void returnSelected() {
         BorrowingRecord loan = selected(loanTable, loanRows);
         if (loan == null || !loan.isActive()) {
             return;
         }
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Return " + loan.bookTitle() + " borrowed by " + loan.memberName() + "?",
-                "Return loan", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (choice == JOptionPane.OK_OPTION) {
-            loans.returnBook(loan.id());
-            refreshLoans("Book returned and availability restored.");
-        }
+        form("Return loan", "Return book", List.of(
+                new Field("Book", new JLabel(loan.bookId() + " · " + loan.bookTitle())),
+                new Field("Member", new JLabel(loan.memberId() + " · " + loan.memberName()))),
+                () -> loans.returnBook(loan.id()), () -> refreshLoans("Book returned and availability restored."));
     }
 
     private void updateActions() {
