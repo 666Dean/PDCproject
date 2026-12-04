@@ -37,9 +37,10 @@ public final class BookDao {
     public List<Book> search(Connection connection, String keyword) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT ID, TITLE, AUTHOR, TOTAL_COPIES, AVAILABLE_COPIES
-                FROM BOOKS WHERE LOWER(ID) LIKE ? OR LOWER(TITLE) LIKE ? ORDER BY ID
+                FROM BOOKS WHERE LOWER(ID) LIKE ? ESCAPE '!' OR LOWER(TITLE) LIKE ? ESCAPE '!' ORDER BY ID
                 """)) {
-            String pattern = "%" + keyword + "%";
+            String literal = keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+            String pattern = "%" + literal + "%";
             statement.setString(1, pattern);
             statement.setString(2, pattern);
             try (ResultSet rows = statement.executeQuery()) {
